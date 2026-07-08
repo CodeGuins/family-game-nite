@@ -1,0 +1,79 @@
+import { Redis } from "@upstash/redis";
+import { AppState } from "../types";
+import { buildSeedState } from "../seed";
+import { Store } from "./types";
+
+const url = process.env.KV_REST_API_URL ?? process.env.UPSTASH_REDIS_REST_URL;
+const token = process.env.KV_REST_API_TOKEN ?? process.env.UPSTASH_REDIS_REST_TOKEN;
+
+export function hasKvCredentials(): boolean {
+  return Boolean(url && token);
+}
+
+const redis = url && token ? new Redis({ url, token }) : null;
+
+const KEYS = [
+  "players",
+  "history",
+  "activeChallenges",
+  "legendaryProgress",
+  "gameList",
+  "avgnList",
+] as const;
+
+async function readState(): Promise<AppState> {
+  if (!redis) throw new Error("Upstash Redis is not configured");
+
+  const values = await redis.mget<
+    [
+      AppState["players"] | null,
+      AppState["history"] | null,
+      AppState["activeChallenges"] | null,
+      AppState["legendaryProgress"] | null,
+      AppState["gameList"] | null,
+      AppState["avgnList"] | null,
+    ]
+  >(...KEYS);
+
+  if (values.every((v) => v == null)) {
+    const seeded = buildSeedState();
+    await writeState(seeded);
+    return seeded;
+  }
+
+  const [players, history, activeChallenges, legendaryProgress, gameList, avgnList] = values;
+  const seeded = buildSeedState();
+  return {
+    players: players ?? seeded.players,
+    history: history ?? seeded.history,
+    activeChallenges: activeChallenges ?? seeded.activeChallenges,
+    legendaryProgress: legendaryProgress ?? seeded.legendaryProgress,
+    gameList: gameList ?? seeded.gameList,
+    avgnList: avgnList ?? seeded.avgnList,
+  };
+}
+
+async function writeState(state: AppState): Promise<void> {
+  if (!redis) throw new Error("Upstash Redis is not configured");
+
+  const pipeline = redis.pipeline();
+  pipeline.set(KEYS[0], state.players);
+  pipeline.set(KEYS[1], state.history);
+  pipeline.set(KEYS[2], state.activeChallenges);
+  pipeline.set(KEYS[3], state.legendaryProgress);
+  pipeline.set(KEYS[4], state.gameList);
+  pipeline.set(KEYS[5], state.avgnList);
+  await pipeline.exec();
+}
+
+// Same accepted tradeoff as the file store: no locking around
+// read-modify-write. Fine at family-app scale, not worth solving here.
+export const kvStore: Store = {
+  getAll: readState,
+  async mutate(updater) {
+    const current = await readState();
+    const next = updater(current);
+    await writeState(next);
+    return next;
+  },
+};
