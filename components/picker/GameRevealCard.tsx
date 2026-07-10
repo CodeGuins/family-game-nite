@@ -3,6 +3,7 @@
 import { GameCategory } from "@/lib/types";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
+import { GameArt } from "@/components/ui/GameArt";
 import { PANEL_REVEAL } from "@/lib/theme";
 
 export function GameRevealCard({
@@ -23,6 +24,7 @@ export function GameRevealCard({
   return (
     <div className={`flex flex-col gap-4 p-6 ${PANEL_REVEAL}`}>
       <Badge tone="gold">{category.name}</Badge>
+      <GameArt gameName={game.name} />
       <div>
         <h3 className="text-3xl font-black text-slate-100">{game.name}</h3>
         <p className="mt-1 text-sm text-slate-400">Win condition: {game.winCondition}</p>

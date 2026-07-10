@@ -6,6 +6,7 @@ import { useAdmin } from "@/lib/admin/AdminContext";
 import { CHALLENGE_REGISTRY } from "@/lib/challenges/registry";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
+import { GameArt } from "@/components/ui/GameArt";
 import { PANEL_REVEAL, TEXT_MUTED } from "@/lib/theme";
 
 function rerollStorageKey(challengeTypeId: string, player: string) {
@@ -96,6 +97,7 @@ export function ChallengeSpinner({ player, challengeTypeId }: { player: string; 
         <Badge tone="gold">Active Challenge</Badge>
         <span className={`text-xs ${TEXT_MUTED}`}>Started {new Date(active.startedAt).toLocaleDateString()}</span>
       </div>
+      <GameArt gameName={display.title} />
       <div>
         <h3 className="text-2xl font-bold text-slate-100">{display.title}</h3>
         {display.subtitle && <p className={`text-sm ${TEXT_MUTED}`}>{display.subtitle}</p>}
