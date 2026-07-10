@@ -27,13 +27,60 @@ Marketplace → Upstash** integration when you set up the Vercel project — tha
 from the file store to `lib/store/kv.ts`. Also set `ADMIN_PASSWORD` as a Vercel environment variable
 (must match whatever password you tell the family to log in with).
 
+## Design
+
+The whole app commits to a single dark "retro arcade / synthwave" theme (no light/dark toggle —
+see `lib/theme.ts` for the shared tokens: `PANEL`, `PANEL_REVEAL`, `PANEL_HIGHLIGHT`, `INPUT`,
+`HEADING_GRADIENT`, `TEXT_MUTED`). Reuse those tokens rather than one-off colors when touching UI.
+
+Uses Tailwind v4's canonical class names: `bg-linear-to-r` (not `bg-gradient-to-r`), `filter-[...]`
+(not `[filter:...]`), fractional opacity like `bg-white/4` (not `bg-white/[0.04]`).
+
+## Game art
+
+Drop image files into `public/games/`, named to match the game's title slugified (lowercase,
+punctuation/spaces → hyphens — e.g. `"Donkey Kong"` → `donkey-kong.png`). `.png`, `.jpg`, `.jpeg`,
+and `.webp` are all supported. `components/ui/GameArt.tsx` looks up art by slug and renders nothing
+(no broken-image box) if a file isn't there yet, so art can be added incrementally.
+
+Two scripts help keep filenames correct:
+
+```bash
+npm run art:manifest   # prints the exact filename every game currently expects
+npm run art:check      # compares public/games/ against the seed data — flags typos,
+                        # wrong separators, stray extensions, and files that don't
+                        # match any current game (fuzzy-matches close typos)
+```
+
+Run `art:check` after adding a batch of images. Run `art:manifest` after editing `gameList` or
+`avgnList` in `lib/seed.ts` to get an updated filename checklist.
+
 ## Project structure
 
 - `app/` — pages (`/`, `/picker`, `/all-week-long`, `/legendary`, `/points`, `/rewards`, `/history`)
   and API routes (`app/api/*`)
+- `components/` — grouped by page/feature (`picker/`, `all-week-long/`, `legendary/`, `points/`,
+  `rewards/`, `history/`, `layout/`), plus shared primitives in `components/ui/`
+  (`Button`, `Modal`, `Badge`, `CountdownTimer`, `GameArt`)
 - `lib/store/` — storage abstraction (`file.ts` for dev, `kv.ts` for production)
 - `lib/challenges/` — the "All Week Long" challenge-type registry (AVGN is the first registered type;
   add more by implementing `ChallengeTypeDef` and registering it in `registry.ts`)
+- `lib/theme.ts` — shared design tokens (see Design, above)
 - `lib/constants.ts` — point values and reward tier costs
 - `lib/seed.ts` — seed data for the game picker categories, the AVGN pool, and starter Legendary
   achievements
+- `lib/slug.ts` — the game-name → art-filename slugifier, shared by `GameArt` and the `art:*` scripts
+- `scripts/` — `print-game-art-manifest.ts` and `check-game-art.ts` (see Game art, above)
+- `public/games/` — game/challenge art, gitignored-free (these ship with the site)
+
+## Notes for future work
+
+- Admin gating: client resends the password as an `x-admin-password` header on gated mutation
+  routes (`log-result`, `adjust-points`, `challenge-complete`, `legendary-toggle`, `legendary-add`);
+  each route checks it against `process.env.ADMIN_PASSWORD` server-side (`lib/admin/adminAuth.ts`).
+  Reroll/swap and reward redemption are intentionally ungated — spec only gates point-*awarding*
+  actions, not self-serve rolls/spend.
+- No automated browser testing by default (no Playwright in the repo) — verify visual/CSS changes
+  by running `npm run dev` and looking, and lean on `npx tsc --noEmit` + `npm run lint` otherwise.
+  Reserve actual browser verification for changes with real functional/logic risk that reading the
+  code can't settle (e.g. a validation bug in a multi-step form).

@@ -51,6 +51,9 @@ export const SEED_GAME_LIST: GameCategory[] = [
       { name: "X-Men Arcade", winCondition: "Beat the first level on one credit" },
       { name: "Final Fight", winCondition: "Beat the first level on one credit" },
       { name: "Double Dragon (Neon / chibi-art version)", winCondition: "Beat the first level on one credit" },
+      { name: "Earthworm Jim", winCondition: "Beat the first level on one credit" },
+      { name: "Streets of Rage", winCondition: "Beat the first level on one credit" },
+      { name: "Streets of Rage 2", winCondition: "Beat the first level on one credit" },
     ],
   },
   {
@@ -147,6 +150,12 @@ export const SEED_AVGN_LIST: AvgnGame[] = [
   { title: "The Punisher: Ultimate Payback", console: "Game Boy" },
   { title: "Toxic Crusaders", console: "Game Boy" },
   { title: "Street Fighter II", console: "Game Boy" },
+  { title: "Ghostbusters", console: "NES" },
+  { title: "Terminator", console: "NES" },
+  { title: "Earthworm Jim", console: "Genesis" },
+  { title: "The Simpsons: Bart vs. the Space Mutants", console: "NES" },
+  { title: "Streets of Rage", console: "Genesis" },
+  { title: "Streets of Rage 2", console: "Genesis" },
 ];
 
 export const SEED_LEGENDARY: LegendaryState = {
