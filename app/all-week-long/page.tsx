@@ -1,18 +1,24 @@
 "use client";
 
-import { useState } from "react";
 import { useAppState } from "@/lib/state/AppStateContext";
 import { usePlayer } from "@/lib/player/PlayerContext";
 import { PLAYER_NAMES } from "@/lib/types";
 import { ChallengeSpinner } from "@/components/all-week-long/ChallengeSpinner";
+import { AvgnCardPicker } from "@/components/all-week-long/AvgnCardPicker";
+import { TopThreePodium } from "@/components/points/TopThreePodium";
 import { HEADING_GRADIENT, INPUT } from "@/lib/theme";
 
 export default function AllWeekLongPage() {
-  const { loading } = useAppState();
-  const { whoAmI } = usePlayer();
-  const [selectedPlayer, setSelectedPlayer] = useState<string>(whoAmI ?? PLAYER_NAMES[0]);
+  const { state, loading } = useAppState();
+  const { whoAmI, setWhoAmI } = usePlayer();
 
-  if (loading) return <p className="text-slate-400">Loading…</p>;
+  if (loading) {
+    return <p className="text-slate-400">Loading…</p>;
+  }
+
+  if (!state) {
+    return null;
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -26,10 +32,11 @@ export default function AllWeekLongPage() {
       <label className="flex flex-col gap-1 text-sm font-medium text-slate-300">
         Player
         <select
-          value={selectedPlayer}
-          onChange={(e) => setSelectedPlayer(e.target.value)}
+          value={whoAmI ?? ""}
+          onChange={(e) => setWhoAmI(e.target.value || null)}
           className={`w-fit ${INPUT}`}
         >
+          <option value="">Who are you?</option>
           {PLAYER_NAMES.map((name) => (
             <option key={name} value={name}>
               {name}
@@ -38,7 +45,16 @@ export default function AllWeekLongPage() {
         </select>
       </label>
 
-      <ChallengeSpinner key={selectedPlayer} player={selectedPlayer} challengeTypeId="avgn" />
+      {whoAmI ? (
+        <>
+          <ChallengeSpinner key={whoAmI} player={whoAmI} challengeTypeId="avgn" />
+          <AvgnCardPicker player={whoAmI} />
+        </>
+      ) : (
+        <p className="text-slate-400">Select a player to spin an All Week Long challenge.</p>
+      )}
+
+        <TopThreePodium players={state.players} />
     </div>
   );
 }

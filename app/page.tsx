@@ -3,17 +3,43 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useAppState } from "@/lib/state/AppStateContext";
+import { usePlayer } from "@/lib/player/PlayerContext";
 import { GameCategory } from "@/lib/types";
 import { pickRandomCategoryAndGame } from "@/lib/pickRandomGame";
+import { CHALLENGE_REGISTRY } from "@/lib/challenges/registry";
 import { CountdownTimer } from "@/components/ui/CountdownTimer";
 import { GameRevealCard } from "@/components/picker/GameRevealCard";
 import { LogResultForm } from "@/components/picker/LogResultForm";
+import { TopThreePodium } from "@/components/points/TopThreePodium";
 
 export default function HomePage() {
   const { state, loading } = useAppState();
+  const { whoAmI } = usePlayer();
   const [category, setCategory] = useState<GameCategory | null>(null);
   const [game, setGame] = useState<{ name: string; winCondition: string } | null>(null);
   const [rerollUsed, setRerollUsed] = useState(false);
+
+  const activeChallenge = whoAmI && state ? state.activeChallenges[whoAmI] : null;
+  const challengeType = activeChallenge ? CHALLENGE_REGISTRY[activeChallenge.challengeType] : null;
+  const challengeDisplay = activeChallenge && challengeType ? challengeType.renderActive(activeChallenge.payload) : null;
+  const activeQuestRows = state
+    ? Object.entries(state.activeChallenges)
+        .map(([player, challenge]) => {
+          const def = CHALLENGE_REGISTRY[challenge.challengeType];
+          if (!def) {
+            return null;
+          }
+
+          const display = def.renderActive(challenge.payload);
+          return {
+            player,
+            label: def.label,
+            title: display.title,
+          };
+        })
+        .filter((row): row is { player: string; label: string; title: string } => row !== null)
+        .sort((a, b) => a.player.localeCompare(b.player))
+    : [];
 
   const spin = () => {
     if (!state) return;
@@ -89,6 +115,40 @@ export default function HomePage() {
           )}
         </div>
       </div>
+
+      {state && (
+        <div className="mx-auto w-full max-w-3xl rounded-xl border border-fuchsia-400/25 bg-white/4 p-5">
+          <h2 className="text-lg font-bold text-slate-100">Active Week-Long Quests</h2>
+          {activeQuestRows.length > 0 ? (
+            <div className="mt-3 flex flex-col gap-2">
+              {activeQuestRows.map((row) => (
+                <p key={`${row.player}-${row.title}`} className="text-sm text-slate-200">
+                  <span className="font-semibold text-cyan-200">{row.player}</span>: {row.label}: {row.title}
+                </p>
+              ))}
+            </div>
+          ) : (
+            <p className="mt-3 text-sm text-slate-400">No active week-long quests yet.</p>
+          )}
+          <Link href="/all-week-long" className="mt-3 inline-block text-sm text-cyan-300 underline decoration-cyan-400/50 hover:text-cyan-200">
+            Manage weekly quests
+          </Link>
+        </div>
+      )}
+
+      {state && <TopThreePodium players={state.players} />}
+
+      {whoAmI && challengeDisplay && challengeType && (
+        <div className="mx-auto w-full max-w-xl rounded-xl border border-cyan-400/30 bg-cyan-500/8 px-5 py-4">
+          <p className="text-sm font-semibold text-cyan-200">
+            {whoAmI} is attempting: {challengeType.label}: {challengeDisplay.title}
+          </p>
+          {challengeDisplay.subtitle && <p className="mt-1 text-xs text-cyan-100/70">{challengeDisplay.subtitle}</p>}
+          <Link href="/all-week-long" className="mt-2 inline-block text-sm text-cyan-300 underline decoration-cyan-400/50 hover:text-cyan-200">
+            View all weekly challenge actions
+          </Link>
+        </div>
+      )}
 
       {category && game && (
         <div className="mx-auto flex w-full max-w-xl flex-col gap-6 text-left">

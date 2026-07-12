@@ -74,6 +74,22 @@ export function ChallengeSpinner({ player, challengeTypeId }: { player: string; 
     }
   };
 
+  const removeQuest = async () => {
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/challenge-remove", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ player }),
+      });
+      if (res.ok) {
+        await refetch();
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const rerollsLeft = challengeType.rerollCap - rerollCount;
 
   if (!active || !isThisType) {
@@ -118,6 +134,9 @@ export function ChallengeSpinner({ player, challengeTypeId }: { player: string; 
         </Button>
         <Button variant="secondary" onClick={() => spin(false)} disabled={submitting}>
           Swap for something new
+        </Button>
+        <Button variant="danger" onClick={removeQuest} disabled={submitting}>
+          Remove quest
         </Button>
         {isAdmin && (
           <Button onClick={complete} disabled={submitting}>

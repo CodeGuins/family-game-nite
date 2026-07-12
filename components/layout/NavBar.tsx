@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { usePathname } from "next/navigation";
 import { useAdmin } from "@/lib/admin/AdminContext";
+import { usePlayer } from "@/lib/player/PlayerContext";
 import { PlayerSwitcher } from "./PlayerSwitcher";
 import { AdminLoginModal } from "./AdminLoginModal";
 import { Button } from "@/components/ui/Button";
@@ -21,6 +22,7 @@ const LINKS = [
 export function NavBar() {
   const pathname = usePathname();
   const { isAdmin, logout } = useAdmin();
+  const { whoAmI } = usePlayer();
   const [loginOpen, setLoginOpen] = useState(false);
 
   return (
@@ -42,6 +44,11 @@ export function NavBar() {
           ))}
         </nav>
         <div className="flex items-center gap-2">
+          {!whoAmI && (
+            <span className="rounded-md border border-amber-300/35 bg-amber-300/12 px-2 py-1 text-xs font-medium text-amber-100">
+              Select a player to track points and challenges
+            </span>
+          )}
           <PlayerSwitcher />
           {isAdmin ? (
             <Button variant="secondary" onClick={logout}>
