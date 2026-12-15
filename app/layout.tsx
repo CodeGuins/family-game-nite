@@ -31,7 +31,11 @@ export default function RootLayout({
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col font-sans text-slate-100">
+      {/* overflow-x-clip: the home page's full-bleed hero is 100vw wide, which
+          includes the vertical scrollbar on desktop and caused sideways scroll.
+          clip (not hidden) avoids creating a scroll container, so the sticky
+          NavBar keeps working. */}
+      <body className="min-h-full flex flex-col overflow-x-clip font-sans text-slate-100">
         <AdminProvider>
           <PlayerProvider>
             <AppStateProvider>

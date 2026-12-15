@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { getStore } from "@/lib/store";
+import { errorResponse } from "@/lib/api/errors";
 import { isAdminRequest, unauthorizedResponse } from "@/lib/admin/adminAuth";
 import { POINTS } from "@/lib/constants";
 import { LegendaryAchievement, LegendaryCategory } from "@/lib/types";
@@ -25,10 +26,14 @@ export async function POST(req: NextRequest) {
     points: typeof body.points === "number" && body.points > 0 ? body.points : POINTS.legendary,
   };
 
-  const state = await getStore().mutate((s) => {
-    s.legendaryProgress.achievements = [...s.legendaryProgress.achievements, achievement];
-    return s;
-  });
+  try {
+    const state = await getStore().mutate((s) => {
+      s.legendaryProgress.achievements = [...s.legendaryProgress.achievements, achievement];
+      return s;
+    });
 
-  return Response.json(state);
+    return Response.json(state);
+  } catch (err) {
+    return errorResponse(err);
+  }
 }

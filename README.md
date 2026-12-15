@@ -24,7 +24,9 @@ seeded from `lib/seed.ts` on first read. Delete that file to reset to a clean se
 Production reads/writes Upstash Redis via `@upstash/redis`. Provision it through the **Vercel
 Marketplace → Upstash** integration when you set up the Vercel project — that injects
 `KV_REST_API_URL` / `KV_REST_API_TOKEN` automatically, which `lib/store/index.ts` detects to switch
-from the file store to `lib/store/kv.ts`. Also set `ADMIN_PASSWORD` as a Vercel environment variable
+from the file store to `lib/store/kv.ts`. The file store is local-dev only: on Vercel (`VERCEL` env
+set) without those credentials, every API call fails with a "Storage misconfigured" error (shown as a
+banner in the UI) rather than quietly writing to an ephemeral temp file. Also set `ADMIN_PASSWORD` as a Vercel environment variable
 (must match whatever password you tell the family to log in with).
 
 ## Design
@@ -67,8 +69,9 @@ Run `art:check` after adding a batch of images. Run `art:manifest` after editing
   add more by implementing `ChallengeTypeDef` and registering it in `registry.ts`)
 - `lib/theme.ts` — shared design tokens (see Design, above)
 - `lib/constants.ts` — point values and reward tier costs
-- `lib/seed.ts` — seed data for the game picker categories, the AVGN pool, and starter Legendary
-  achievements
+- `lib/seed.ts` — the game picker categories and the AVGN pool (always served straight from code, so
+  edits ship with the next deploy; they're never read from the database), plus the starter Legendary
+  achievements (only used to seed an empty database — edit those in-app afterward)
 - `lib/slug.ts` — the game-name → art-filename slugifier, shared by `GameArt` and the `art:*` scripts
 - `scripts/` — `print-game-art-manifest.ts` and `check-game-art.ts` (see Game art, above)
 - `public/games/` — game/challenge art, gitignored-free (these ship with the site)
@@ -80,6 +83,10 @@ Run `art:check` after adding a batch of images. Run `art:manifest` after editing
   each route checks it against `process.env.ADMIN_PASSWORD` server-side (`lib/admin/adminAuth.ts`).
   Reroll/swap and reward redemption are intentionally ungated — spec only gates point-*awarding*
   actions, not self-serve rolls/spend.
+- `npm test` runs the unit tests in `tests/` (Node's built-in test runner via `tsx`, no extra
+  dependencies). They call the real API route handlers against an in-memory store
+  (`setStoreBackendForTests` in `lib/store/index.ts`) to pin down the point math: logging results,
+  redeeming rewards, Legendary toggles — plus the America/Denver game-night countdown.
 - No automated browser testing by default (no Playwright in the repo) — verify visual/CSS changes
   by running `npm run dev` and looking, and lean on `npx tsc --noEmit` + `npm run lint` otherwise.
   Reserve actual browser verification for changes with real functional/logic risk that reading the

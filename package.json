@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "test": "tsx --test \"tests/**/*.test.ts\"",
     "art:manifest": "tsx scripts/print-game-art-manifest.ts",
     "art:check": "tsx scripts/check-game-art.ts"
   },

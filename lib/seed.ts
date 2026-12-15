@@ -16,6 +16,8 @@ export const SEED_GAME_LIST: GameCategory[] = [
       { name: "Wii Bowling", winCondition: "High score" },
       { name: "Wii Home Run Derby", winCondition: "Most HRs" },
       { name: "House of the Dead", winCondition: "Highest score / most accurate" },
+      { name: "Wii Sports Resort Archery", winCondition: "Most bullseyes" },
+      { name: "Wii Play Tanks", winCondition: "Most wins" },
     ],
   },
   {
@@ -171,13 +173,22 @@ export const SEED_LEGENDARY: LegendaryState = {
   completions: {},
 };
 
+// Returns a fresh deep copy each call: route handlers mutate state in place,
+// so handing out the module-level constants would let one request's changes
+// (e.g. a Legendary completion) leak into SEED_LEGENDARY itself.
+//
+// Note: only players / history / activeChallenges / legendaryProgress are
+// persisted. gameList and avgnList are always served from the constants above
+// (lib/store/index.ts), so edits here reach production on the next deploy.
+// SEED_LEGENDARY is different — it only seeds an empty database; achievements
+// are edited in-app afterward (legendary-add).
 export function buildSeedState(): AppState {
-  return {
+  return structuredClone({
     players: PLAYER_NAMES.map((name) => ({ name, pointTotal: 0 })),
     history: [],
     activeChallenges: {},
     legendaryProgress: SEED_LEGENDARY,
     gameList: SEED_GAME_LIST,
     avgnList: SEED_AVGN_LIST,
-  };
+  });
 }

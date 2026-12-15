@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { getStore } from "@/lib/store";
 import { RewardRedeemHistoryEntry } from "@/lib/types";
+import { BadRequestError, errorResponse } from "@/lib/api/errors";
 
 interface RedeemBody {
   rewardName: string;
@@ -33,11 +34,15 @@ export async function POST(req: NextRequest) {
 
   try {
     const state = await getStore().mutate((s) => {
-      for (const c of body.contributions) {
-        const player = s.players.find((p) => p.name === c.player);
-        if (!player) throw new Error(`Unknown player: ${c.player}`);
-        if (player.pointTotal < c.amount) {
-          throw new Error(`${c.player} only has ${player.pointTotal} points, needs ${c.amount}`);
+      // Check each player's combined share, so listing someone twice can't
+      // overdraw them.
+      const owed = new Map<string, number>();
+      for (const c of body.contributions) owed.set(c.player, (owed.get(c.player) ?? 0) + c.amount);
+      for (const [name, amount] of owed) {
+        const player = s.players.find((p) => p.name === name);
+        if (!player) throw new BadRequestError(`Unknown player: ${name}`);
+        if (player.pointTotal < amount) {
+          throw new BadRequestError(`${name} only has ${player.pointTotal} points, needs ${amount}`);
         }
       }
 
@@ -60,6 +65,6 @@ export async function POST(req: NextRequest) {
 
     return Response.json(state);
   } catch (err) {
-    return Response.json({ error: (err as Error).message }, { status: 400 });
+    return errorResponse(err);
   }
 }

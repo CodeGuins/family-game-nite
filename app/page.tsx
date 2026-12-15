@@ -17,7 +17,6 @@ export default function HomePage() {
   const { whoAmI } = usePlayer();
   const [category, setCategory] = useState<GameCategory | null>(null);
   const [game, setGame] = useState<{ name: string; winCondition: string } | null>(null);
-  const [rerollUsed, setRerollUsed] = useState(false);
 
   const activeChallenge = whoAmI && state ? state.activeChallenges[whoAmI] : null;
   const challengeType = activeChallenge ? CHALLENGE_REGISTRY[activeChallenge.challengeType] : null;
@@ -46,15 +45,6 @@ export default function HomePage() {
     const picked = pickRandomCategoryAndGame(state.gameList);
     setCategory(picked.category);
     setGame(picked.game);
-    setRerollUsed(false);
-  };
-
-  const handleReroll = () => {
-    if (!state || rerollUsed) return;
-    const picked = pickRandomCategoryAndGame(state.gameList);
-    setCategory(picked.category);
-    setGame(picked.game);
-    setRerollUsed(true);
   };
 
   const handleStartOver = () => {
@@ -155,8 +145,7 @@ export default function HomePage() {
           <GameRevealCard
             category={category}
             game={game}
-            canReroll={!rerollUsed}
-            onReroll={handleReroll}
+            onReroll={spin}
             secondaryLabel="Start over"
             onSecondaryAction={handleStartOver}
           />

@@ -9,7 +9,6 @@ export interface ActiveChallengeDisplay {
 export interface ChallengeTypeDef<Item = unknown> {
   id: string;
   label: string;
-  rerollCap: number;
   getPool: (state: AppState) => Item[];
   toPayload: (item: Item) => Record<string, unknown>;
   renderActive: (payload: Record<string, unknown>) => ActiveChallengeDisplay;

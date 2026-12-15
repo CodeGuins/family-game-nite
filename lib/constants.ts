@@ -26,6 +26,9 @@ export const REWARDS: RewardTier[] = [
 
 export const ADMIN_USERNAME = "abiv23";
 
+// Game night is scheduled in the family's local time, regardless of the time
+// zone of whichever device is showing the countdown.
+export const GAME_NIGHT_TIME_ZONE = "America/Denver";
 export const NEXT_GAME_NIGHT_DAY_OF_WEEK = 4; // Thursday (0 = Sunday)
 export const NEXT_GAME_NIGHT_HOUR = 18; // 6:00 PM
 export const NEXT_GAME_NIGHT_MINUTE = 0;

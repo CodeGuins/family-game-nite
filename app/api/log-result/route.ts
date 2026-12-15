@@ -1,8 +1,11 @@
 import { NextRequest } from "next/server";
 import { getStore } from "@/lib/store";
+import { BadRequestError, errorResponse } from "@/lib/api/errors";
 import { isAdminRequest, unauthorizedResponse } from "@/lib/admin/adminAuth";
 import { POINTS } from "@/lib/constants";
 import { GameOutcome, GameResultHistoryEntry } from "@/lib/types";
+
+const OUTCOMES: readonly GameOutcome[] = ["win", "participate", "none"];
 
 interface LogResultBody {
   categoryName: string;
@@ -19,6 +22,16 @@ export async function POST(req: NextRequest) {
 
   if (!body.categoryName || !body.gameName || !Array.isArray(body.results)) {
     return Response.json({ error: "Invalid request" }, { status: 400 });
+  }
+
+  // pointsFor() treats anything but "participate" as a win, so an unknown
+  // outcome must never get that far.
+  if (body.results.some((r) => !OUTCOMES.includes(r.outcome))) {
+    return Response.json({ error: "Each outcome must be win, participate or none" }, { status: 400 });
+  }
+  const names = body.results.map((r) => r.player);
+  if (new Set(names).size !== names.length) {
+    return Response.json({ error: "Each player can only appear once" }, { status: 400 });
   }
 
   const relevantResults = body.results.filter((r) => r.outcome !== "none");
@@ -42,14 +55,22 @@ export async function POST(req: NextRequest) {
     results: relevantResults.map((r) => ({ player: r.player, outcome: r.outcome, points: pointsFor(r.outcome) })),
   };
 
-  const state = await getStore().mutate((s) => {
-    for (const r of entry.results) {
-      const player = s.players.find((p) => p.name === r.player);
-      if (player) player.pointTotal += r.points;
-    }
-    s.history = [entry, ...s.history];
-    return s;
-  });
+  try {
+    const state = await getStore().mutate((s) => {
+      const players = entry.results.map((r) => {
+        const player = s.players.find((p) => p.name === r.player);
+        if (!player) throw new BadRequestError(`Unknown player: ${r.player}`);
+        return player;
+      });
+      entry.results.forEach((r, i) => {
+        players[i].pointTotal += r.points;
+      });
+      s.history = [entry, ...s.history];
+      return s;
+    });
 
-  return Response.json(state);
+    return Response.json(state);
+  } catch (err) {
+    return errorResponse(err);
+  }
 }

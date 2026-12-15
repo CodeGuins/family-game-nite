@@ -6,6 +6,7 @@ import { useAdmin } from "@/lib/admin/AdminContext";
 import { GameOutcome, PLAYER_NAMES } from "@/lib/types";
 import { Button } from "@/components/ui/Button";
 import { INPUT, PANEL } from "@/lib/theme";
+import { NETWORK_ERROR, responseError } from "@/lib/api/responseError";
 
 export function LogResultForm({
   defaultCategoryId,
@@ -56,14 +57,15 @@ export function LogResultForm({
           results: PLAYER_NAMES.map((player) => ({ player, outcome: outcomes[player] })),
         }),
       });
-      const data = await res.json();
       if (!res.ok) {
-        setMessage(data.error ?? "Failed to log result");
+        setMessage(await responseError(res, "Failed to log result"));
       } else {
         setMessage("Result logged!");
         setOutcomes(Object.fromEntries(PLAYER_NAMES.map((n) => [n, "none"])) as Record<string, GameOutcome>);
         await refetch();
       }
+    } catch {
+      setMessage(NETWORK_ERROR);
     } finally {
       setSubmitting(false);
     }

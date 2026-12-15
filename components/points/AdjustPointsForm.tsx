@@ -6,6 +6,7 @@ import { useAdmin } from "@/lib/admin/AdminContext";
 import { PLAYER_NAMES } from "@/lib/types";
 import { Button } from "@/components/ui/Button";
 import { INPUT, PANEL } from "@/lib/theme";
+import { NETWORK_ERROR, responseError } from "@/lib/api/responseError";
 
 export function AdjustPointsForm() {
   const { isAdmin, authHeaders } = useAdmin();
@@ -33,15 +34,16 @@ export function AdjustPointsForm() {
         headers: { "Content-Type": "application/json", ...authHeaders() },
         body: JSON.stringify({ player, amount: parsed, reason }),
       });
-      const data = await res.json();
       if (!res.ok) {
-        setMessage(data.error ?? "Failed to adjust points");
+        setMessage(await responseError(res, "Failed to adjust points"));
       } else {
         setMessage("Adjustment applied.");
         setAmount("");
         setReason("");
         await refetch();
       }
+    } catch {
+      setMessage(NETWORK_ERROR);
     } finally {
       setSubmitting(false);
     }

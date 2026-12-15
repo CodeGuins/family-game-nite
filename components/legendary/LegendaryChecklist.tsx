@@ -6,7 +6,8 @@ import { useAdmin } from "@/lib/admin/AdminContext";
 import { LegendaryCategory, PLAYER_NAMES } from "@/lib/types";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { INPUT, PANEL, TEXT_MUTED } from "@/lib/theme";
+import { ALERT_ERROR, INPUT, PANEL, TEXT_MUTED } from "@/lib/theme";
+import { NETWORK_ERROR, responseError } from "@/lib/api/responseError";
 
 const CATEGORY_LABEL: Record<LegendaryCategory, string> = {
   "1cc": "1-Credit Clear",
@@ -21,6 +22,7 @@ export function LegendaryChecklist() {
   const [showAddForm, setShowAddForm] = useState(false);
   const [newTitle, setNewTitle] = useState("");
   const [newCategory, setNewCategory] = useState<LegendaryCategory>("other");
+  const [error, setError] = useState<string | null>(null);
 
   if (!state) return null;
   const { achievements, completions } = state.legendaryProgress;
@@ -28,6 +30,7 @@ export function LegendaryChecklist() {
   const toggle = async (achievementId: string, player: string) => {
     const key = `${achievementId}-${player}`;
     setBusyKey(key);
+    setError(null);
     try {
       const res = await fetch("/api/legendary-toggle", {
         method: "POST",
@@ -35,6 +38,9 @@ export function LegendaryChecklist() {
         body: JSON.stringify({ achievementId, player }),
       });
       if (res.ok) await refetch();
+      else setError(await responseError(res, `Couldn't update ${player}'s completion`));
+    } catch {
+      setError(NETWORK_ERROR);
     } finally {
       setBusyKey(null);
     }
@@ -43,16 +49,23 @@ export function LegendaryChecklist() {
   const addAchievement = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTitle.trim()) return;
-    const res = await fetch("/api/legendary-add", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", ...authHeaders() },
-      body: JSON.stringify({ title: newTitle, category: newCategory }),
-    });
-    if (res.ok) {
-      setNewTitle("");
-      setNewCategory("other");
-      setShowAddForm(false);
-      await refetch();
+    setError(null);
+    try {
+      const res = await fetch("/api/legendary-add", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeaders() },
+        body: JSON.stringify({ title: newTitle, category: newCategory }),
+      });
+      if (res.ok) {
+        setNewTitle("");
+        setNewCategory("other");
+        setShowAddForm(false);
+        await refetch();
+      } else {
+        setError(await responseError(res, "Couldn't add the achievement"));
+      }
+    } catch {
+      setError(NETWORK_ERROR);
     }
   };
 
@@ -105,6 +118,12 @@ export function LegendaryChecklist() {
           </tbody>
         </table>
       </div>
+
+      {error && (
+        <p role="alert" className={ALERT_ERROR}>
+          {error}
+        </p>
+      )}
 
       {!isAdmin && <p className={`text-sm ${TEXT_MUTED}`}>Admin login required to check off achievements.</p>}
 

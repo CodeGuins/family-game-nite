@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { getStore } from "@/lib/store";
+import { errorResponse } from "@/lib/api/errors";
 import { ActiveChallenge } from "@/lib/types";
 
 interface RollCommitBody {
@@ -20,10 +21,14 @@ export async function POST(req: NextRequest) {
     startedAt: new Date().toISOString(),
   };
 
-  const state = await getStore().mutate((s) => {
-    s.activeChallenges = { ...s.activeChallenges, [body.player]: challenge };
-    return s;
-  });
+  try {
+    const state = await getStore().mutate((s) => {
+      s.activeChallenges = { ...s.activeChallenges, [body.player]: challenge };
+      return s;
+    });
 
-  return Response.json(state);
+    return Response.json(state);
+  } catch (err) {
+    return errorResponse(err);
+  }
 }

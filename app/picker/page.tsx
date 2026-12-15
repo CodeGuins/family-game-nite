@@ -13,7 +13,6 @@ export default function PickerPage() {
   const { state, loading } = useAppState();
   const [category, setCategory] = useState<GameCategory | null>(null);
   const [game, setGame] = useState<{ name: string; winCondition: string } | null>(null);
-  const [rerollUsed, setRerollUsed] = useState(false);
 
   if (loading) return <p className="text-slate-400">Loading…</p>;
   if (!state) return null;
@@ -21,13 +20,11 @@ export default function PickerPage() {
   const handleSelectCategory = (c: GameCategory) => {
     setCategory(c);
     setGame(pickRandomGame(c));
-    setRerollUsed(false);
   };
 
   const handleReroll = () => {
-    if (!category || rerollUsed) return;
+    if (!category) return;
     setGame(pickRandomGame(category));
-    setRerollUsed(true);
   };
 
   const handleChangeCategory = () => {
@@ -48,7 +45,6 @@ export default function PickerPage() {
         <GameRevealCard
           category={category}
           game={game}
-          canReroll={!rerollUsed}
           onReroll={handleReroll}
           onSecondaryAction={handleChangeCategory}
         />
