@@ -16,6 +16,8 @@ export const SEED_GAME_LIST: GameCategory[] = [
       { name: "Wii Bowling", winCondition: "High score" },
       { name: "Wii Home Run Derby", winCondition: "Most HRs" },
       { name: "House of the Dead", winCondition: "Highest score / most accurate" },
+      { name: "Wii Sports Resort Archery", winCondition: "Most bullseyes" },
+      { name: "Wii Play Tanks", winCondition: "Most wins" },
     ],
   },
   {
