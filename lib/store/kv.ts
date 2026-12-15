@@ -31,7 +31,7 @@ async function readState(): Promise<AppState> {
 
   const seeded = buildSeedState();
 
-  if (values.every((v) => v == null)) {
+  if (values.every((v) => v === null || v === undefined)) {
     await writeState(seeded);
     return seeded;
   }
