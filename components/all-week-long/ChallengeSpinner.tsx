@@ -9,23 +9,9 @@ import { Badge } from "@/components/ui/Badge";
 import { GameArt } from "@/components/ui/GameArt";
 import { PANEL_REVEAL, TEXT_MUTED } from "@/lib/theme";
 
-function rerollStorageKey(challengeTypeId: string, player: string) {
-  return `fgn-reroll-${challengeTypeId}-${player}`;
-}
-
-function readRerollCount(challengeTypeId: string, player: string): number {
-  if (typeof window === "undefined") return 0;
-  const stored = sessionStorage.getItem(rerollStorageKey(challengeTypeId, player));
-  return stored ? parseInt(stored, 10) : 0;
-}
-
 export function ChallengeSpinner({ player, challengeTypeId }: { player: string; challengeTypeId: string }) {
   const { state, refetch } = useAppState();
   const { isAdmin, authHeaders } = useAdmin();
-  // Re-read directly during render (rather than effect+state): sessionStorage
-  // is synchronous, this component only renders client-side once app state
-  // has loaded, and every mutation already forces a re-render via refetch().
-  const [rerollCount, setRerollCount] = useState(() => readRerollCount(challengeTypeId, player));
   const [submitting, setSubmitting] = useState(false);
 
   const challengeType = CHALLENGE_REGISTRY[challengeTypeId];
@@ -35,8 +21,13 @@ export function ChallengeSpinner({ player, challengeTypeId }: { player: string; 
   const active = state.activeChallenges[player];
   const isThisType = active?.challengeType === challengeTypeId;
 
-  const spin = async (isReroll: boolean) => {
-    const pool = challengeType.getPool(state);
+  // Swaps are free (no reroll cap) per the spec. When swapping, leave the
+  // current challenge out of the draw so "something new" is actually new.
+  const spin = async () => {
+    const currentPayload = active && isThisType ? JSON.stringify(active.payload) : null;
+    const fullPool = challengeType.getPool(state);
+    const freshPool = fullPool.filter((item) => JSON.stringify(challengeType.toPayload(item)) !== currentPayload);
+    const pool = freshPool.length > 0 ? freshPool : fullPool;
     if (pool.length === 0) return;
     const item = pool[Math.floor(Math.random() * pool.length)];
     const payload = challengeType.toPayload(item);
@@ -50,11 +41,6 @@ export function ChallengeSpinner({ player, challengeTypeId }: { player: string; 
       });
       if (!res.ok) return;
       await refetch();
-      if (isReroll) {
-        const next = rerollCount + 1;
-        sessionStorage.setItem(rerollStorageKey(challengeTypeId, player), String(next));
-        setRerollCount(next);
-      }
     } finally {
       setSubmitting(false);
     }
@@ -90,15 +76,13 @@ export function ChallengeSpinner({ player, challengeTypeId }: { player: string; 
     }
   };
 
-  const rerollsLeft = challengeType.rerollCap - rerollCount;
-
   if (!active || !isThisType) {
     return (
       <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-white/15 p-8 text-center">
         <p className={TEXT_MUTED}>
           No active {challengeType.label} for {player} yet.
         </p>
-        <Button onClick={() => spin(false)} disabled={submitting}>
+        <Button onClick={spin} disabled={submitting}>
           {submitting ? "Spinning…" : `Spin for a ${challengeType.label}`}
         </Button>
       </div>
@@ -129,10 +113,7 @@ export function ChallengeSpinner({ player, challengeTypeId }: { player: string; 
         )}
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <Button variant="secondary" onClick={() => spin(true)} disabled={submitting || rerollsLeft <= 0}>
-          {rerollsLeft > 0 ? `Reroll (${rerollsLeft} left)` : "No rerolls left"}
-        </Button>
-        <Button variant="secondary" onClick={() => spin(false)} disabled={submitting}>
+        <Button variant="secondary" onClick={spin} disabled={submitting}>
           Swap for something new
         </Button>
         <Button variant="danger" onClick={removeQuest} disabled={submitting}>

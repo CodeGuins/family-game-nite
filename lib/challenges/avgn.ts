@@ -9,7 +9,6 @@ function youtubeSearchUrl(gameTitle: string): string {
 export const avgnChallengeType: ChallengeTypeDef<AvgnGame> = {
   id: "avgn",
   label: "AVGN Challenge",
-  rerollCap: 2,
   getPool: (state) => state.avgnList,
   toPayload: (item) => ({ gameTitle: item.title, console: item.console }),
   renderActive: (payload) => {
