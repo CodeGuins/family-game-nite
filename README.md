@@ -69,8 +69,9 @@ Run `art:check` after adding a batch of images. Run `art:manifest` after editing
   add more by implementing `ChallengeTypeDef` and registering it in `registry.ts`)
 - `lib/theme.ts` — shared design tokens (see Design, above)
 - `lib/constants.ts` — point values and reward tier costs
-- `lib/seed.ts` — seed data for the game picker categories, the AVGN pool, and starter Legendary
-  achievements
+- `lib/seed.ts` — the game picker categories and the AVGN pool (always served straight from code, so
+  edits ship with the next deploy; they're never read from the database), plus the starter Legendary
+  achievements (only used to seed an empty database — edit those in-app afterward)
 - `lib/slug.ts` — the game-name → art-filename slugifier, shared by `GameArt` and the `art:*` scripts
 - `scripts/` — `print-game-art-manifest.ts` and `check-game-art.ts` (see Game art, above)
 - `public/games/` — game/challenge art, gitignored-free (these ship with the site)

@@ -12,14 +12,10 @@ export function hasKvCredentials(): boolean {
 
 const redis = url && token ? new Redis({ url, token }) : null;
 
-const KEYS = [
-  "players",
-  "history",
-  "activeChallenges",
-  "legendaryProgress",
-  "gameList",
-  "avgnList",
-] as const;
+// gameList / avgnList are deliberately not persisted: they're read from
+// lib/seed.ts on every request (see lib/store/index.ts). Older deployments
+// may still have "gameList" / "avgnList" keys in Redis; they're now unused.
+const KEYS = ["players", "history", "activeChallenges", "legendaryProgress"] as const;
 
 async function readState(): Promise<AppState> {
   if (!redis) throw new Error("Upstash Redis is not configured");
@@ -30,26 +26,23 @@ async function readState(): Promise<AppState> {
       AppState["history"] | null,
       AppState["activeChallenges"] | null,
       AppState["legendaryProgress"] | null,
-      AppState["gameList"] | null,
-      AppState["avgnList"] | null,
     ]
   >(...KEYS);
 
+  const seeded = buildSeedState();
+
   if (values.every((v) => v == null)) {
-    const seeded = buildSeedState();
     await writeState(seeded);
     return seeded;
   }
 
-  const [players, history, activeChallenges, legendaryProgress, gameList, avgnList] = values;
-  const seeded = buildSeedState();
+  const [players, history, activeChallenges, legendaryProgress] = values;
   return {
+    ...seeded,
     players: players ?? seeded.players,
     history: history ?? seeded.history,
     activeChallenges: activeChallenges ?? seeded.activeChallenges,
     legendaryProgress: legendaryProgress ?? seeded.legendaryProgress,
-    gameList: gameList ?? seeded.gameList,
-    avgnList: avgnList ?? seeded.avgnList,
   };
 }
 
@@ -61,8 +54,6 @@ async function writeState(state: AppState): Promise<void> {
   pipeline.set(KEYS[1], state.history);
   pipeline.set(KEYS[2], state.activeChallenges);
   pipeline.set(KEYS[3], state.legendaryProgress);
-  pipeline.set(KEYS[4], state.gameList);
-  pipeline.set(KEYS[5], state.avgnList);
   await pipeline.exec();
 }
 
