@@ -48,3 +48,9 @@ export function getStore(): Store {
   }
   return store;
 }
+
+// Test seam: lets route-handler tests (tests/) run against an in-memory
+// backend. Pass null to go back to normal backend selection.
+export function setStoreBackendForTests(backend: Store | null): void {
+  store = backend ? wrap(backend) : null;
+}
