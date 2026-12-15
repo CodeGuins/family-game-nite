@@ -10,6 +10,7 @@ export const ADMIN_PASSWORD = "test-admin-password";
 // fresh copy, and only what mutate() returns is persisted.
 export function installMemoryStore(initial: AppState = buildSeedState()) {
   let saved = structuredClone(initial);
+  let pings = 0;
   const backend: Store = {
     async getAll() {
       return structuredClone(saved);
@@ -19,11 +20,18 @@ export function installMemoryStore(initial: AppState = buildSeedState()) {
       saved = structuredClone(next);
       return next;
     },
+    async ping() {
+      pings++;
+      return { backend: "memory" };
+    },
   };
   setStoreBackendForTests(backend);
   return {
     get state(): AppState {
       return structuredClone(saved);
+    },
+    get pings(): number {
+      return pings;
     },
   };
 }

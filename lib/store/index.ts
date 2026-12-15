@@ -39,6 +39,7 @@ function wrap(backend: Store): Store {
       const next = await backend.mutate((s) => updater(withListsFromCode(s)));
       return withListsFromCode(next);
     },
+    ping: () => backend.ping(),
   };
 }
 

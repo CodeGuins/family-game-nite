@@ -67,4 +67,11 @@ export const kvStore: Store = {
     await writeState(next);
     return next;
   },
+  async ping() {
+    if (!redis) throw new Error("Upstash Redis is not configured");
+    // One tiny read command: enough for Upstash to count the database as
+    // active, without transferring any app data.
+    await redis.exists(KEYS[0]);
+    return { backend: "upstash" };
+  },
 };

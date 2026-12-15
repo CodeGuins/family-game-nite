@@ -38,4 +38,8 @@ export const fileStore: Store = {
     await writeState(next);
     return next;
   },
+  async ping() {
+    // Local dev only: no remote database to keep awake.
+    return { backend: "file" };
+  },
 };
