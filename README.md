@@ -83,6 +83,10 @@ Run `art:check` after adding a batch of images. Run `art:manifest` after editing
   each route checks it against `process.env.ADMIN_PASSWORD` server-side (`lib/admin/adminAuth.ts`).
   Reroll/swap and reward redemption are intentionally ungated — spec only gates point-*awarding*
   actions, not self-serve rolls/spend.
+- `npm test` runs the unit tests in `tests/` (Node's built-in test runner via `tsx`, no extra
+  dependencies). They call the real API route handlers against an in-memory store
+  (`setStoreBackendForTests` in `lib/store/index.ts`) to pin down the point math: logging results,
+  redeeming rewards, Legendary toggles — plus the America/Denver game-night countdown.
 - No automated browser testing by default (no Playwright in the repo) — verify visual/CSS changes
   by running `npm run dev` and looking, and lean on `npx tsc --noEmit` + `npm run lint` otherwise.
   Reserve actual browser verification for changes with real functional/logic risk that reading the
