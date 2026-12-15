@@ -9,14 +9,13 @@ import { PANEL_REVEAL } from "@/lib/theme";
 export function GameRevealCard({
   category,
   game,
-  canReroll,
   onReroll,
   secondaryLabel = "Choose a different category",
   onSecondaryAction,
 }: {
   category: GameCategory;
   game: { name: string; winCondition: string };
-  canReroll: boolean;
+  // Re-rolls are unlimited; the family decides when enough is enough.
   onReroll: () => void;
   secondaryLabel?: string;
   onSecondaryAction: () => void;
@@ -30,8 +29,8 @@ export function GameRevealCard({
         <p className="mt-1 text-sm text-slate-400">Win condition: {game.winCondition}</p>
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button variant="secondary" onClick={onReroll} disabled={!canReroll}>
-          {canReroll ? "Re-roll (1 left tonight)" : "No re-rolls left"}
+        <Button variant="secondary" onClick={onReroll}>
+          Re-roll
         </Button>
         <Button variant="ghost" onClick={onSecondaryAction}>
           {secondaryLabel}
