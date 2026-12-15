@@ -12,6 +12,10 @@ export const PANEL_REVEAL =
 export const TEXT_MUTED = "text-slate-400";
 export const TEXT_BODY = "text-slate-200";
 
+// Error feedback (failed requests etc.) — rose matches the Badge "danger" tone.
+export const TEXT_ERROR = "text-rose-300";
+export const ALERT_ERROR = "rounded-lg border border-rose-400/40 bg-rose-500/10 p-3 text-sm text-rose-200";
+
 export const HEADING_GRADIENT =
   "text-transparent bg-clip-text bg-linear-to-r from-cyan-200 via-fuchsia-200 to-fuchsia-400";
 

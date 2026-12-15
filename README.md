@@ -24,7 +24,9 @@ seeded from `lib/seed.ts` on first read. Delete that file to reset to a clean se
 Production reads/writes Upstash Redis via `@upstash/redis`. Provision it through the **Vercel
 Marketplace → Upstash** integration when you set up the Vercel project — that injects
 `KV_REST_API_URL` / `KV_REST_API_TOKEN` automatically, which `lib/store/index.ts` detects to switch
-from the file store to `lib/store/kv.ts`. Also set `ADMIN_PASSWORD` as a Vercel environment variable
+from the file store to `lib/store/kv.ts`. The file store is local-dev only: on Vercel (`VERCEL` env
+set) without those credentials, every API call fails with a "Storage misconfigured" error (shown as a
+banner in the UI) rather than quietly writing to an ephemeral temp file. Also set `ADMIN_PASSWORD` as a Vercel environment variable
 (must match whatever password you tell the family to log in with).
 
 ## Design
