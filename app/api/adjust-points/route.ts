@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { getStore } from "@/lib/store";
 import { isAdminRequest, unauthorizedResponse } from "@/lib/admin/adminAuth";
 import { PointAdjustHistoryEntry } from "@/lib/types";
+import { BadRequestError, errorResponse } from "@/lib/api/errors";
 
 interface AdjustPointsBody {
   player: string;
@@ -26,13 +27,17 @@ export async function POST(req: NextRequest) {
     reason: body.reason?.trim() || "Manual adjustment",
   };
 
-  const state = await getStore().mutate((s) => {
-    const player = s.players.find((p) => p.name === body.player);
-    if (!player) throw new Error("Unknown player");
-    player.pointTotal += body.amount;
-    s.history = [entry, ...s.history];
-    return s;
-  });
+  try {
+    const state = await getStore().mutate((s) => {
+      const player = s.players.find((p) => p.name === body.player);
+      if (!player) throw new BadRequestError("Unknown player");
+      player.pointTotal += body.amount;
+      s.history = [entry, ...s.history];
+      return s;
+    });
 
-  return Response.json(state);
+    return Response.json(state);
+  } catch (err) {
+    return errorResponse(err);
+  }
 }

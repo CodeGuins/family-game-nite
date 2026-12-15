@@ -4,7 +4,8 @@ import { useState } from "react";
 import { useAppState } from "@/lib/state/AppStateContext";
 import { GameArt } from "@/components/ui/GameArt";
 import { Button } from "@/components/ui/Button";
-import { PANEL, PANEL_HOVER, TEXT_MUTED } from "@/lib/theme";
+import { PANEL, PANEL_HOVER, TEXT_ERROR, TEXT_MUTED } from "@/lib/theme";
+import { NETWORK_ERROR, responseError } from "@/lib/api/responseError";
 
 function avgnEpisodeSearchUrl(gameTitle: string): string {
   return `https://www.youtube.com/results?search_query=${encodeURIComponent(`Angry Video Game Nerd ${gameTitle}`)}`;
@@ -13,6 +14,8 @@ function avgnEpisodeSearchUrl(gameTitle: string): string {
 export function AvgnCardPicker({ player }: { player: string }) {
   const { state, refetch } = useAppState();
   const [submittingTitle, setSubmittingTitle] = useState<string | null>(null);
+  // Shown under the card that failed, so it's visible where the user clicked.
+  const [error, setError] = useState<{ title: string; message: string } | null>(null);
 
   if (!state) {
     return null;
@@ -20,6 +23,7 @@ export function AvgnCardPicker({ player }: { player: string }) {
 
   const chooseGame = async (gameTitle: string, consoleName: string) => {
     setSubmittingTitle(gameTitle);
+    setError(null);
     try {
       const res = await fetch("/api/challenge-roll-commit", {
         method: "POST",
@@ -33,7 +37,11 @@ export function AvgnCardPicker({ player }: { player: string }) {
 
       if (res.ok) {
         await refetch();
+      } else {
+        setError({ title: gameTitle, message: await responseError(res, "Couldn't set this as the challenge") });
       }
+    } catch {
+      setError({ title: gameTitle, message: NETWORK_ERROR });
     } finally {
       setSubmittingTitle(null);
     }
@@ -77,6 +85,11 @@ export function AvgnCardPicker({ player }: { player: string }) {
               >
                 {isSubmitting ? "Assigning..." : "Set as challenge"}
               </Button>
+              {error?.title === game.title && (
+                <p role="alert" className={`text-xs ${TEXT_ERROR}`}>
+                  {error.message}
+                </p>
+              )}
             </article>
           );
         })}

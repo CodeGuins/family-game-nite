@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { getStore } from "@/lib/store";
+import { errorResponse } from "@/lib/api/errors";
 import { isAdminRequest, unauthorizedResponse } from "@/lib/admin/adminAuth";
 import { POINTS } from "@/lib/constants";
 import { GameOutcome, GameResultHistoryEntry } from "@/lib/types";
@@ -42,14 +43,18 @@ export async function POST(req: NextRequest) {
     results: relevantResults.map((r) => ({ player: r.player, outcome: r.outcome, points: pointsFor(r.outcome) })),
   };
 
-  const state = await getStore().mutate((s) => {
-    for (const r of entry.results) {
-      const player = s.players.find((p) => p.name === r.player);
-      if (player) player.pointTotal += r.points;
-    }
-    s.history = [entry, ...s.history];
-    return s;
-  });
+  try {
+    const state = await getStore().mutate((s) => {
+      for (const r of entry.results) {
+        const player = s.players.find((p) => p.name === r.player);
+        if (player) player.pointTotal += r.points;
+      }
+      s.history = [entry, ...s.history];
+      return s;
+    });
 
-  return Response.json(state);
+    return Response.json(state);
+  } catch (err) {
+    return errorResponse(err);
+  }
 }

@@ -7,12 +7,14 @@ import { CHALLENGE_REGISTRY } from "@/lib/challenges/registry";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { GameArt } from "@/components/ui/GameArt";
-import { PANEL_REVEAL, TEXT_MUTED } from "@/lib/theme";
+import { PANEL_REVEAL, TEXT_ERROR, TEXT_MUTED } from "@/lib/theme";
+import { NETWORK_ERROR, responseError } from "@/lib/api/responseError";
 
 export function ChallengeSpinner({ player, challengeTypeId }: { player: string; challengeTypeId: string }) {
   const { state, refetch } = useAppState();
   const { isAdmin, authHeaders } = useAdmin();
   const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const challengeType = CHALLENGE_REGISTRY[challengeTypeId];
 
@@ -21,6 +23,28 @@ export function ChallengeSpinner({ player, challengeTypeId }: { player: string; 
   const active = state.activeChallenges[player];
   const isThisType = active?.challengeType === challengeTypeId;
 
+  // POST to an API route and refetch on success; on failure, show why.
+  const run = async (url: string, body: unknown, failureLabel: string, headers: Record<string, string> = {}) => {
+    setSubmitting(true);
+    setError(null);
+    try {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...headers },
+        body: JSON.stringify(body),
+      });
+      if (!res.ok) {
+        setError(await responseError(res, failureLabel));
+        return;
+      }
+      await refetch();
+    } catch {
+      setError(NETWORK_ERROR);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   // Swaps are free (no reroll cap) per the spec. When swapping, leave the
   // current challenge out of the draw so "something new" is actually new.
   const spin = async () => {
@@ -28,53 +52,25 @@ export function ChallengeSpinner({ player, challengeTypeId }: { player: string; 
     const fullPool = challengeType.getPool(state);
     const freshPool = fullPool.filter((item) => JSON.stringify(challengeType.toPayload(item)) !== currentPayload);
     const pool = freshPool.length > 0 ? freshPool : fullPool;
-    if (pool.length === 0) return;
+    if (pool.length === 0) {
+      setError(`There are no ${challengeType.label}s to pick from.`);
+      return;
+    }
     const item = pool[Math.floor(Math.random() * pool.length)];
     const payload = challengeType.toPayload(item);
-
-    setSubmitting(true);
-    try {
-      const res = await fetch("/api/challenge-roll-commit", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ player, challengeType: challengeTypeId, payload }),
-      });
-      if (!res.ok) return;
-      await refetch();
-    } finally {
-      setSubmitting(false);
-    }
+    await run("/api/challenge-roll-commit", { player, challengeType: challengeTypeId, payload }, "Spin failed");
   };
 
-  const complete = async () => {
-    setSubmitting(true);
-    try {
-      const res = await fetch("/api/challenge-complete", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", ...authHeaders() },
-        body: JSON.stringify({ player }),
-      });
-      if (res.ok) await refetch();
-    } finally {
-      setSubmitting(false);
-    }
-  };
+  const complete = () =>
+    run("/api/challenge-complete", { player }, "Couldn't mark the challenge complete", authHeaders());
 
-  const removeQuest = async () => {
-    setSubmitting(true);
-    try {
-      const res = await fetch("/api/challenge-remove", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ player }),
-      });
-      if (res.ok) {
-        await refetch();
-      }
-    } finally {
-      setSubmitting(false);
-    }
-  };
+  const removeQuest = () => run("/api/challenge-remove", { player }, "Couldn't remove the quest");
+
+  const errorMessage = error && (
+    <p role="alert" className={`text-sm ${TEXT_ERROR}`}>
+      {error}
+    </p>
+  );
 
   if (!active || !isThisType) {
     return (
@@ -85,6 +81,7 @@ export function ChallengeSpinner({ player, challengeTypeId }: { player: string; 
         <Button onClick={spin} disabled={submitting}>
           {submitting ? "Spinning…" : `Spin for a ${challengeType.label}`}
         </Button>
+        {errorMessage}
       </div>
     );
   }
@@ -125,6 +122,7 @@ export function ChallengeSpinner({ player, challengeTypeId }: { player: string; 
           </Button>
         )}
       </div>
+      {errorMessage}
     </div>
   );
 }

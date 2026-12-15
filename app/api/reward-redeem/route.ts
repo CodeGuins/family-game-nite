@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { getStore } from "@/lib/store";
 import { RewardRedeemHistoryEntry } from "@/lib/types";
+import { BadRequestError, errorResponse } from "@/lib/api/errors";
 
 interface RedeemBody {
   rewardName: string;
@@ -35,9 +36,9 @@ export async function POST(req: NextRequest) {
     const state = await getStore().mutate((s) => {
       for (const c of body.contributions) {
         const player = s.players.find((p) => p.name === c.player);
-        if (!player) throw new Error(`Unknown player: ${c.player}`);
+        if (!player) throw new BadRequestError(`Unknown player: ${c.player}`);
         if (player.pointTotal < c.amount) {
-          throw new Error(`${c.player} only has ${player.pointTotal} points, needs ${c.amount}`);
+          throw new BadRequestError(`${c.player} only has ${player.pointTotal} points, needs ${c.amount}`);
         }
       }
 
@@ -60,6 +61,6 @@ export async function POST(req: NextRequest) {
 
     return Response.json(state);
   } catch (err) {
-    return Response.json({ error: (err as Error).message }, { status: 400 });
+    return errorResponse(err);
   }
 }
