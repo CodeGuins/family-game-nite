@@ -2,6 +2,7 @@ import { AppState } from "../types";
 import { SEED_AVGN_LIST, SEED_GAME_LIST } from "../seed";
 import { Store } from "./types";
 import { hasKvCredentials, kvStore } from "./kv";
+import { KV_ENV_HELP } from "./kvConfig";
 import { fileStore } from "./file";
 
 let store: Store | null = null;
@@ -15,8 +16,8 @@ function selectBackend(): Store {
   if (process.env.VERCEL) {
     throw new Error(
       "Storage misconfigured: running on Vercel without Upstash Redis credentials. " +
-        "Set KV_REST_API_URL / KV_REST_API_TOKEN (or UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN), " +
-        "e.g. via the Vercel Marketplace → Upstash integration.",
+        `Set ${KV_ENV_HELP} ` +
+        "(e.g. via the Vercel Marketplace → Upstash integration).",
     );
   }
 
@@ -39,6 +40,7 @@ function wrap(backend: Store): Store {
       const next = await backend.mutate((s) => updater(withListsFromCode(s)));
       return withListsFromCode(next);
     },
+    ping: () => backend.ping(),
   };
 }
 

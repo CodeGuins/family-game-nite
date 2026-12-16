@@ -2,7 +2,6 @@
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { AppState } from "@/lib/types";
-import { ALERT_ERROR } from "@/lib/theme";
 
 interface AppStateContextValue {
   state: AppState | null;
@@ -19,15 +18,16 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const [error, setError] = useState<string | null>(null);
 
   const refetch = useCallback(async () => {
-    setError(null);
     try {
       const res = await fetch("/api/state");
       if (!res.ok) {
         const body = (await res.json().catch(() => null)) as { error?: string } | null;
-        throw new Error(body?.error ?? "Failed to load app state");
+        throw new Error(body?.error ?? `Failed to load app state (HTTP ${res.status})`);
       }
       const data = (await res.json()) as AppState;
       setState(data);
+      // Cleared only on success, so the error screen stays put while retrying.
+      setError(null);
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -42,16 +42,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   }, [refetch]);
 
   return (
-    <AppStateContext.Provider value={{ state, loading, error, refetch }}>
-      {error && (
-        <div role="alert" className="mx-auto mt-4 w-full max-w-5xl px-4">
-          <p className={ALERT_ERROR}>
-            Couldn&apos;t load game night data: {error}
-          </p>
-        </div>
-      )}
-      {children}
-    </AppStateContext.Provider>
+    <AppStateContext.Provider value={{ state, loading, error, refetch }}>{children}</AppStateContext.Provider>
   );
 }
 

@@ -91,7 +91,7 @@ export default function HomePage() {
             <div className="flex flex-col items-center gap-3">
               <button
                 onClick={spin}
-                disabled={loading}
+                disabled={loading || !state}
                 className="rounded-xl bg-linear-to-r from-fuchsia-600 to-cyan-500 px-8 py-4 text-lg font-black text-white shadow-[0_0_25px_rgba(217,70,239,0.5)] transition-shadow hover:shadow-[0_0_40px_rgba(34,211,238,0.7)] disabled:opacity-60"
               >
                 Spin for tonight&apos;s game →

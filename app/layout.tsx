@@ -5,6 +5,7 @@ import { AppStateProvider } from "@/lib/state/AppStateContext";
 import { AdminProvider } from "@/lib/admin/AdminContext";
 import { PlayerProvider } from "@/lib/player/PlayerContext";
 import { NavBar } from "@/components/layout/NavBar";
+import { AppStateGate } from "@/components/layout/AppStateGate";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -40,7 +41,9 @@ export default function RootLayout({
           <PlayerProvider>
             <AppStateProvider>
               <NavBar />
-              <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">{children}</main>
+              <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
+                <AppStateGate>{children}</AppStateGate>
+              </main>
             </AppStateProvider>
           </PlayerProvider>
         </AdminProvider>
