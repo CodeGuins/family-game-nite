@@ -15,19 +15,48 @@ Open [http://localhost:3000](http://localhost:3000). Admin login (unlocks loggin
 AVGN/Legendary completions, and manual point adjustments) is username `abiv23`, password from
 `ADMIN_PASSWORD`.
 
-No external database is needed for local dev: when `KV_REST_API_URL` (or `UPSTASH_REDIS_REST_URL`)
-isn't set, the app automatically falls back to a JSON file store at `.data/db.json` (gitignored),
-seeded from `lib/seed.ts` on first read. Delete that file to reset to a clean seed state.
+No external database is needed for local dev: when none of the Upstash credential pairs below are
+set, the app automatically falls back to a JSON file store at `.data/db.json` (gitignored), seeded
+from `lib/seed.ts` on first read. Delete that file to reset to a clean seed state.
 
 ## Production storage
 
-Production reads/writes Upstash Redis via `@upstash/redis`. Provision it through the **Vercel
-Marketplace → Upstash** integration when you set up the Vercel project — that injects
-`KV_REST_API_URL` / `KV_REST_API_TOKEN` automatically, which `lib/store/index.ts` detects to switch
-from the file store to `lib/store/kv.ts`. The file store is local-dev only: on Vercel (`VERCEL` env
-set) without those credentials, every API call fails with a "Storage misconfigured" error (shown as a
-banner in the UI) rather than quietly writing to an ephemeral temp file. Also set `ADMIN_PASSWORD` as a Vercel environment variable
+Production reads/writes Upstash Redis via `@upstash/redis`, connected through the **Vercel
+Marketplace → Upstash** integration. `lib/store/kvConfig.ts` looks for the REST credentials in this
+order and uses the first pair where both the URL and the token are set:
+
+1. `FAM_GAME_TWO_KV_REST_API_URL` + `FAM_GAME_TWO_KV_REST_API_TOKEN` — production's current database,
+   connected with the integration's `FAM_GAME_TWO_` prefix
+2. `KV_REST_API_URL` + `KV_REST_API_TOKEN` — what the integration injects with no prefix
+3. `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN`
+
+The integration's other variables (`*_KV_REST_API_READ_ONLY_TOKEN`, `*_KV_URL`, `*_REDIS_URL`) aren't
+used. If the database is ever reconnected under a different prefix, add that pair to the top of
+`KV_ENV_PAIRS` in `lib/store/kvConfig.ts`.
+
+The file store is local-dev only: on Vercel (`VERCEL` env set) without those credentials, every API
+call fails with a "Storage misconfigured" error (shown as an error screen in the UI) rather than
+quietly writing to an ephemeral temp file. Also set `ADMIN_PASSWORD` as a Vercel environment variable
 (must match whatever password you tell the family to log in with).
+
+### Keep-alive cron
+
+Upstash deletes free databases after about 30 days without requests. `vercel.json` schedules a daily
+Vercel cron (09:17 UTC — hobby plans only allow daily crons, fired any time within that hour) that
+calls `GET /api/keep-alive`, which makes one tiny read (`EXISTS players`) against the same database the
+app uses. Crons only run on the production deployment.
+
+The route requires Vercel's standard cron auth header, `Authorization: Bearer <CRON_SECRET>`, and
+returns 401 for everything if **`CRON_SECRET`** isn't set — so set it in Vercel (Production; a random
+string of at least 16 letters/digits) and redeploy. To check it by hand:
+
+```bash
+curl -H "Authorization: Bearer $CRON_SECRET" https://<your-production-domain>/api/keep-alive
+# {"ok":true,"backend":"upstash (FAM_GAME_TWO_KV_REST_API_URL / FAM_GAME_TWO_KV_REST_API_TOKEN)",...}
+```
+
+The `backend` field names which variables were used (names only, never values). You can also run the
+job from the Vercel dashboard under Settings → Cron Jobs.
 
 ## Design
 

@@ -4,7 +4,11 @@ import { errorResponse } from "@/lib/api/errors";
 
 // Daily keep-alive, invoked by the Vercel cron in vercel.json. Upstash deletes
 // free databases after ~30 days without requests, so this makes one tiny read
-// each day to keep production's database from ever going idle.
+// each day to keep production's database from ever going idle. It pings the
+// same database the app uses (getStore()), so its credentials come from the
+// one lookup in lib/store/kvConfig.ts: FAM_GAME_TWO_KV_REST_API_URL/_TOKEN,
+// falling back to KV_REST_API_URL/_TOKEN. The response names which pair was
+// used (names only, never values).
 //
 // Auth: Vercel sends `Authorization: Bearer <CRON_SECRET>` on cron requests
 // when the project has a CRON_SECRET environment variable. Fails closed: with

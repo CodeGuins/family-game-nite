@@ -2,15 +2,17 @@ import { Redis } from "@upstash/redis";
 import { AppState } from "../types";
 import { buildSeedState } from "../seed";
 import { Store } from "./types";
+import { resolveKvConfig } from "./kvConfig";
 
-const url = process.env.KV_REST_API_URL ?? process.env.UPSTASH_REDIS_REST_URL;
-const token = process.env.KV_REST_API_TOKEN ?? process.env.UPSTASH_REDIS_REST_TOKEN;
+// FAM_GAME_TWO_KV_REST_API_* first, then KV_REST_API_*, then
+// UPSTASH_REDIS_REST_* — see kvConfig.ts.
+const config = resolveKvConfig();
 
 export function hasKvCredentials(): boolean {
-  return Boolean(url && token);
+  return config !== null;
 }
 
-const redis = url && token ? new Redis({ url, token }) : null;
+const redis = config ? new Redis({ url: config.url, token: config.token }) : null;
 
 // gameList / avgnList are deliberately not persisted: they're read from
 // lib/seed.ts on every request (see lib/store/index.ts). Older deployments
@@ -68,10 +70,12 @@ export const kvStore: Store = {
     return next;
   },
   async ping() {
-    if (!redis) throw new Error("Upstash Redis is not configured");
+    if (!redis || !config) throw new Error("Upstash Redis is not configured");
     // One tiny read command: enough for Upstash to count the database as
     // active, without transferring any app data.
     await redis.exists(KEYS[0]);
-    return { backend: "upstash" };
+    // Variable names only (never values), so a manual run of the cron route
+    // shows which database credentials production is using.
+    return { backend: `upstash (${config.source})` };
   },
 };
